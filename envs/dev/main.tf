@@ -1,5 +1,15 @@
-data "aws_caller_identity" "current" {}
+module "vpc" {
+  source = "../../modules/vpc"
 
-output "account_id" {
-  value = data.aws_caller_identity.current.account_id
+  project_name = var.project_name
+  environment  = var.environment
+  vpc_cidr     = "10.0.0.0/16"
+  azs          = ["us-east-1a", "us-east-1b"]
+}
+
+module "iam" {
+  source = "../../modules/iam"
+
+  project_name = var.project_name
+  environment  = var.environment
 }
