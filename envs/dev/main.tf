@@ -26,3 +26,23 @@ module "iam" {
   environment   = var.environment
   db_secret_arn = module.rds.db_secret_arn
 }
+
+module "ecs" {
+  source = "../../modules/ecs"
+
+  project_name            = var.project_name
+  environment             = var.environment
+  aws_region              = var.aws_region
+  vpc_id                  = module.vpc.vpc_id
+  public_subnet_ids       = module.vpc.public_subnet_ids
+  private_subnet_ids      = module.vpc.private_subnet_ids
+  alb_security_group_id   = module.vpc.alb_security_group_id
+  ecs_security_group_id   = module.vpc.ecs_security_group_id
+  task_execution_role_arn = module.iam.ecs_task_execution_role_arn
+  task_role_arn           = module.iam.ecs_task_role_arn
+  db_secret_arn           = module.rds.db_secret_arn
+  container_image         = "localhost/pastebin-api:dev"
+  desired_count           = 1
+  cpu                     = 256
+  memory                  = 512
+}
