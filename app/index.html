@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>paste — Ephemeral text sharing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-subtle: #161619;
+      --surface-hover: #1c1c20;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --border-focus: rgba(255, 255, 255, 0.24);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #63636e;
+      --accent: #fafafa;
+      --accent-hover: #e4e4e7;
+      --accent-fg: #09090b;
+      --amber: #e5a93c;
+      --amber-bg: rgba(229, 169, 60, 0.08);
+      --amber-border: rgba(229, 169, 60, 0.22);
+      --green: #30a46c;
+      --green-bg: rgba(48, 164, 108, 0.1);
+      --red: #e5484d;
+      --red-bg: rgba(229, 72, 77, 0.08);
+      --red-border: rgba(229, 72, 77, 0.22);
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-image: radial-gradient(
+        ellipse 70% 40% at 50% -10%,
+        rgba(255, 255, 255, 0.035),
+        transparent
+      );
+    }
+
+    ::selection {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text-primary);
+    }
+
+    /* Layout shell */
+    .shell {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 0 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      margin: -4px -2px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 150ms var(--ease);
+    }
+
+    .brand:hover {
+      opacity: 0.8;
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+    }
+
+    .header-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: -0.01em;
+    }
+
+    /* Main content area */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px 0 48px;
+    }
+
+    .view {
+      width: 100%;
+      animation: viewEnter 240ms var(--ease);
+    }
+
+    .view[hidden] {
+      display: none;
+    }
+
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Page intro above card */
+    .intro {
+      margin-bottom: 20px;
+    }
+
+    .intro-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .intro-subtitle {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      letter-spacing: -0.005em;
+    }
+
+    /* Primary Surface Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.04) inset,
+        0 20px 50px -24px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+      transition: border-color 180ms var(--ease);
+    }
+
+    .card:focus-within {
+      border-color: var(--border-strong);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.012);
+      min-height: 44px;
+    }
+
+    .card-header-left,
+    .card-header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .meta-label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Editor textarea */
+    .editor-wrap {
+      position: relative;
+    }
+
+    .editor {
+      display: block;
+      width: 100%;
+      min-height: 300px;
+      max-height: 60vh;
+      padding: 18px 20px;
+      margin: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: vertical;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      tab-size: 2;
+      caret-color: var(--text-primary);
+    }
+
+    .editor::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Card footer */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 16px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.012);
+      flex-wrap: wrap;
+    }
+
+    /* Toggle control */
+    .toggle-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      position: relative;
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+
+    .switch:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--text-secondary);
+      transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+    }
+
+    .switch[aria-checked="true"] {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+
+    .switch[aria-checked="true"] .switch-thumb {
+      transform: translateX(14px);
+      background: var(--amber);
+    }
+
+    .toggle-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .toggle-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+      white-space: nowrap;
+      transition:
+        background-color 140ms var(--ease),
+        border-color 140ms var(--ease),
+        color 140ms var(--ease),
+        transform 100ms var(--ease),
+        opacity 140ms var(--ease);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 12px;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.55;
+      margin-left: 2px;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 1.5px solid currentColor;
+      border-top-color: transparent;
+      animation: spin 650ms linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Inline error banner */
+    .error-banner {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: #fca5a5;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .error-banner[hidden] {
+      display: none;
+    }
+
+    /* Created Link View */
+    .card-body {
+      padding: 24px;
+    }
+
+    .created-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .created-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .created-subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .link-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 6px 6px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      transition: border-color 150ms var(--ease);
+    }
+
+    .link-box:focus-within {
+      border-color: var(--border-strong);
+    }
+
+    .link-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 6px 0;
+    }
+
+    .created-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: -0.005em;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .badge-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .badge-amber .badge-dot {
+      background: var(--amber);
+    }
+
+    .badge-green {
+      background: var(--green-bg);
+      border-color: rgba(48, 164, 108, 0.25);
+      color: #63c795;
+    }
+
+    .badge-green .badge-dot {
+      background: var(--green);
+    }
+
+    /* Reveal Confirmation & 404 States */
+    .state-card {
+      padding: 40px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .state-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+    }
+
+    .state-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .state-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .state-desc {
+      margin: 8px 0 24px;
+      max-width: 390px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .state-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Revealed Paste Content */
+    .paste-content-wrap {
+      position: relative;
+      max-height: 62vh;
+      overflow: auto;
+    }
+
+    .paste-content {
+      margin: 0;
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-primary);
+      tab-size: 2;
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+
+    .paste-content.wrap {
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* Subtle Footer & Health Indicator */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 0 28px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .health {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: color 180ms var(--ease);
+    }
+
+    .health-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      transition: background-color 220ms var(--ease), box-shadow 220ms var(--ease);
+    }
+
+    .health[data-status="ok"] .health-dot {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(48, 164, 108, 0.14);
+    }
+
+    .health[data-status="error"] .health-dot {
+      background: var(--red);
+      box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.14);
+    }
+
+    .footer-note {
+      color: var(--text-muted);
+      letter-spacing: -0.005em;
+    }
+
+    /* Scrollbars */
+    .editor::-webkit-scrollbar,
+    .paste-content-wrap::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .editor::-webkit-scrollbar-track,
+    .paste-content-wrap::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .editor::-webkit-scrollbar-thumb,
+    .paste-content-wrap::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+    }
+
+    .editor::-webkit-scrollbar-thumb:hover,
+    .paste-content-wrap::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 560px) {
+      .shell {
+        padding: 0 16px;
+      }
+
+      .header {
+        padding: 20px 0 14px;
+      }
+
+      .main {
+        padding: 12px 0 32px;
+      }
+
+      .editor {
+        min-height: 240px;
+        padding: 16px;
+      }
+
+      .card-footer {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .card-footer .btn-primary {
+        width: 100%;
+      }
+
+      .kbd {
+        display: none;
+      }
+
+      .state-card {
+        padding: 32px 20px;
+      }
+
+      .link-box {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 12px;
+      }
+
+      .link-box .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <button type="button" class="brand" id="brand-home" aria-label="Go to new paste">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+            <rect x="1.5" y="1.5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.3" />
+            <path d="M4 5H8M4 7.5H6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span>paste</span>
+      </button>
+      <span class="header-meta" id="header-context">Ephemeral snippet sharing</span>
+    </header>
+
+    <main class="main">
+      <!-- 1. CREATE VIEW -->
+      <section class="view" id="view-create" aria-label="Create a paste">
+        <div class="intro">
+          <h1 class="intro-title">Share text that doesn't linger</h1>
+          <p class="intro-subtitle">Paste code, notes, or credentials to generate a private link.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-left">
+              <span class="meta-label" id="editor-stats">0 chars · 0 lines</span>
+            </div>
+            <div class="card-header-right">
+              <button type="button" class="btn btn-ghost" id="btn-clear" hidden>Clear</button>
+            </div>
+          </div>
+
+          <div class="editor-wrap">
+            <textarea
+              id="paste-input"
+              class="editor"
+              placeholder="Paste text or code here..."
+              spellcheck="false"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              aria-label="Paste content"
+            ></textarea>
+          </div>
+
+          <div class="card-footer">
+            <label class="toggle-row" for="burn-toggle">
+              <button
+                type="button"
+                id="burn-toggle"
+                class="switch"
+                role="switch"
+                aria-checked="true"
+                aria-label="Burn after reading"
+              >
+                <span class="switch-thumb" aria-hidden="true"></span>
+              </button>
+              <span class="toggle-text">
+                <span class="toggle-label">Burn after reading</span>
+                <span class="toggle-hint" id="burn-hint">Deleted immediately after first view</span>
+              </span>
+            </label>
+
+            <button type="button" class="btn btn-primary" id="btn-create" disabled>
+              <span id="btn-create-label">Create link</span>
+              <span class="kbd" id="submit-kbd" aria-hidden="true">⌘↵</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="error-banner" id="create-error" role="alert" hidden>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3" />
+            <path d="M8 4.8V8.5M8 10.9V11.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <span id="create-error-text"></span>
+        </div>
+      </section>
+
+      <!-- 2. CREATED / SHARE LINK VIEW -->
+      <section class="view" id="view-created" aria-label="Shareable link created" hidden>
+        <div class="card">
+          <div class="card-body">
+            <div class="created-header">
+              <div>
+                <h1 class="created-title">Link ready to share</h1>
+                <p class="created-subtitle" id="created-subtitle">Anyone with this link can view it once.</p>
+              </div>
+              <span class="badge badge-amber" id="created-badge">
+                <span class="badge-dot" aria-hidden="true"></span>
+                <span id="created-badge-text">Burn after reading</span>
+              </span>
+            </div>
+
+            <div class="link-box">
+              <input
+                type="text"
+                id="share-url"
+                class="link-input"
+                readonly
+                aria-label="Shareable paste URL"
+              />
+              <button type="button" class="btn btn-primary" id="btn-copy-link">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M10.5 5.5V3.8C10.5 3.08 9.92 2.5 9.2 2.5H3.8C3.08 2.5 2.5 3.08 2.5 3.8V9.2C2.5 9.92 3.08 10.5 3.8 10.5H5.5" stroke="currentColor" stroke-width="1.4" />
+                </svg>
+                <span id="btn-copy-link-label">Copy link</span>
+              </button>
+            </div>
+
+            <div class="created-actions">
+              <button type="button" class="btn btn-secondary" id="btn-create-another">
+                Create another
+              </button>
+              <button type="button" class="btn btn-ghost" id="btn-open-link">
+                Open link
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. REVEAL CONFIRMATION VIEW (NO AUTO-FETCH) -->
+      <section class="view" id="view-confirm" aria-label="Confirm paste reveal" hidden>
+        <div class="card">
+          <div class="state-card">
+            <div class="state-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M2.5 10C4.2 6.6 6.8 5 10 5C13.2 5 15.8 6.6 17.5 10C15.8 13.4 13.2 15 10 15C6.8 15 4.2 13.4 2.5 10Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                <circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.4" />
+              </svg>
+            </div>
+
+            <div class="state-id" id="confirm-id"></div>
+            <h1 class="state-title">Reveal this paste?</h1>
+            <p class="state-desc">
+              This snippet has not been fetched yet. If burn-after-reading is enabled, it will be permanently deleted as soon as you reveal it.
+            </p>
+
+            <div class="state-actions">
+              <button type="button" class="btn btn-primary" id="btn-reveal">
+                <span id="btn-reveal-label">Reveal paste</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-confirm-new">
+                New paste
+              </button>
+            </div>
+
+            <div class="error-banner" id="reveal-error" role="alert" style="margin-top: 20px; text-align: left;" hidden>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3" />
+                <path d="M8 4.8V8.5M8 10.9V11.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+              <span id="reveal-error-text"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. REVEALED CONTENT VIEW -->
+      <section class="view" id="view-revealed" aria-label="Revealed paste content" hidden>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-left">
+              <span class="badge" id="revealed-status-badge">
+                <span class="badge-dot" aria-hidden="true"></span>
+                <span id="revealed-status-text"></span>
+              </span>
+              <span class="meta-label" id="revealed-meta"></span>
+            </div>
+            <div class="card-header-right">
+              <button type="button" class="btn btn-ghost" id="btn-toggle-wrap" aria-pressed="false">Wrap</button>
+              <button type="button" class="btn btn-secondary" id="btn-copy-content" style="height: 28px; padding: 0 10px; font-size: 12px;">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M10.5 5.5V3.8C10.5 3.08 9.92 2.5 9.2 2.5H3.8C3.08 2.5 2.5 3.08 2.5 3.8V9.2C2.5 9.92 3.08 10.5 3.8 10.5H5.5" stroke="currentColor" stroke-width="1.4" />
+                </svg>
+                <span id="btn-copy-content-label">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="paste-content-wrap">
+            <pre class="paste-content" id="paste-output"></pre>
+          </div>
+
+          <div class="card-footer">
+            <span class="meta-label" id="revealed-notice"></span>
+            <button type="button" class="btn btn-secondary" id="btn-revealed-new">
+              Create new paste
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. NOT FOUND / ALREADY BURNED VIEW -->
+      <section class="view" id="view-missing" aria-label="Paste not found" hidden>
+        <div class="card">
+          <div class="state-card">
+            <div class="state-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2.5" />
+                <path d="M7.5 7.5L12.5 12.5M12.5 7.5L7.5 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+            </div>
+
+            <div class="state-id" id="missing-id"></div>
+            <h1 class="state-title">Paste unavailable</h1>
+            <p class="state-desc">
+              This paste no longer exists. It may have already been opened and burned, or the link may be invalid.
+            </p>
+
+            <div class="state-actions">
+              <button type="button" class="btn btn-primary" id="btn-missing-new">
+                Create a new paste
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="health" id="health-indicator" data-status="checking" title="Checking service health">
+        <span class="health-dot" aria-hidden="true"></span>
+        <span id="health-label">Checking status</span>
+      </div>
+      <span class="footer-note">Plain text · Same-origin API</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // DOM elements
+      const views = {
+        create: document.getElementById('view-create'),
+        created: document.getElementById('view-created'),
+        confirm: document.getElementById('view-confirm'),
+        revealed: document.getElementById('view-revealed'),
+        missing: document.getElementById('view-missing')
+      };
+
+      const brandHome = document.getElementById('brand-home');
+      const headerContext = document.getElementById('header-context');
+
+      // Create view elements
+      const pasteInput = document.getElementById('paste-input');
+      const editorStats = document.getElementById('editor-stats');
+      const btnClear = document.getElementById('btn-clear');
+      const burnToggle = document.getElementById('burn-toggle');
+      const burnHint = document.getElementById('burn-hint');
+      const btnCreate = document.getElementById('btn-create');
+      const btnCreateLabel = document.getElementById('btn-create-label');
+      const submitKbd = document.getElementById('submit-kbd');
+      const createError = document.getElementById('create-error');
+      const createErrorText = document.getElementById('create-error-text');
+
+      // Created view elements
+      const shareUrlInput = document.getElementById('share-url');
+      const createdSubtitle = document.getElementById('created-subtitle');
+      const createdBadge = document.getElementById('created-badge');
+      const createdBadgeText = document.getElementById('created-badge-text');
+      const btnCopyLink = document.getElementById('btn-copy-link');
+      const btnCopyLinkLabel = document.getElementById('btn-copy-link-label');
+      const btnCreateAnother = document.getElementById('btn-create-another');
+      const btnOpenLink = document.getElementById('btn-open-link');
+
+      // Confirm view elements
+      const confirmIdEl = document.getElementById('confirm-id');
+      const btnReveal = document.getElementById('btn-reveal');
+      const btnRevealLabel = document.getElementById('btn-reveal-label');
+      const btnConfirmNew = document.getElementById('btn-confirm-new');
+      const revealError = document.getElementById('reveal-error');
+      const revealErrorText = document.getElementById('reveal-error-text');
+
+      // Revealed view elements
+      const revealedStatusBadge = document.getElementById('revealed-status-badge');
+      const revealedStatusText = document.getElementById('revealed-status-text');
+      const revealedMeta = document.getElementById('revealed-meta');
+      const revealedNotice = document.getElementById('revealed-notice');
+      const pasteOutput = document.getElementById('paste-output');
+      const btnToggleWrap = document.getElementById('btn-toggle-wrap');
+      const btnCopyContent = document.getElementById('btn-copy-content');
+      const btnCopyContentLabel = document.getElementById('btn-copy-content-label');
+      const btnRevealedNew = document.getElementById('btn-revealed-new');
+
+      // Missing view elements
+      const missingIdEl = document.getElementById('missing-id');
+      const btnMissingNew = document.getElementById('btn-missing-new');
+
+      // Health indicator
+      const healthIndicator = document.getElementById('health-indicator');
+      const healthLabel = document.getElementById('health-label');
+
+      // App state
+      const state = {
+        burnAfterRead: true,
+        isSubmitting: false,
+        isRevealing: false,
+        currentId: null,
+        revealedContent: '',
+        wordWrap: false
+      };
+
+      // Platform shortcut hint
+      const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+      submitKbd.textContent = isMac ? '⌘↵' : 'Ctrl↵';
+
+      // View switcher
+      function showView(name) {
+        Object.keys(views).forEach(function (key) {
+          views[key].hidden = key !== name;
+        });
+
+        if (name === 'create') {
+          headerContext.textContent = 'New paste';
+        } else if (name === 'created') {
+          headerContext.textContent = 'Link created';
+        } else if (name === 'confirm') {
+          headerContext.textContent = 'Protected view';
+        } else if (name === 'revealed') {
+          headerContext.textContent = 'Viewing paste';
+        } else if (name === 'missing') {
+          headerContext.textContent = '404 · Not found';
+        }
+      }
+
+      // Parse ?id= from URL
+      function getPasteIdFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id');
+        return id && id.trim() ? id.trim() : null;
+      }
+
+      // Navigate cleanly to Create view
+      function navigateToCreate() {
+        state.currentId = null;
+        state.revealedContent = '';
+        hideError(createError);
+        hideError(revealError);
+
+        try {
+          if (window.location.search) {
+            window.history.pushState({}, '', window.location.pathname || '/');
+          }
+        } catch (_) {
+          // Ignore in restricted history environments
+        }
+
+        pasteInput.value = '';
+        setBurnAfterRead(true);
+        updateEditorMeta();
+        showView('create');
+        pasteInput.focus();
+      }
+
+      // Navigate to Reveal confirmation view (never auto-fetches)
+      function openConfirmView(id) {
+        state.currentId = id;
+        state.revealedContent = '';
+        hideError(revealError);
+        confirmIdEl.textContent = 'id: ' + id;
+        showView('confirm');
+      }
+
+      // Error helpers
+      function showError(container, textEl, message) {
+        textEl.textContent = message;
+        container.hidden = false;
+      }
+
+      function hideError(container) {
+        container.hidden = true;
+      }
+
+      // Toggle burn after reading
+      function setBurnAfterRead(value) {
+        state.burnAfterRead = Boolean(value);
+        burnToggle.setAttribute('aria-checked', String(state.burnAfterRead));
+        burnHint.textContent = state.burnAfterRead
+          ? 'Deleted immediately after first view'
+          : 'Remains accessible after viewing';
+      }
+
+      // Editor stats
+      function updateEditorMeta() {
+        const val = pasteInput.value;
+        const chars = val.length;
+        const lines = val.length === 0 ? 0 : val.split('\n').length;
+        editorStats.textContent =
+          chars.toLocaleString() + (chars === 1 ? ' char' : ' chars') +
+          ' · ' +
+          lines.toLocaleString() + (lines === 1 ? ' line' : ' lines');
+        btnCreate.disabled = state.isSubmitting || val.trim().length === 0;
+        btnClear.hidden = val.length === 0;
+      }
+
+      // Clipboard helper with fallback
+      async function copyText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {
+            // Fall through to execCommand fallback
+          }
+        }
+
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.top = '-9999px';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(helper);
+        return ok;
+      }
+
+      function flashButtonLabel(labelEl, tempText, originalText, durationMs) {
+        if (labelEl._timer) {
+          clearTimeout(labelEl._timer);
+        }
+        labelEl.textContent = tempText;
+        labelEl._timer = setTimeout(function () {
+          labelEl.textContent = originalText;
+          labelEl._timer = null;
+        }, durationMs || 1800);
+      }
+
+      // Format created_at timestamp cleanly
+      function formatTimestamp(isoString) {
+        if (!isoString) return '';
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return '';
+        try {
+          return new Intl.DateTimeFormat(undefined, {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }).format(date);
+        } catch (_) {
+          return date.toLocaleString();
+        }
+      }
+
+      // Build shareable URL
+      function buildShareUrl(id) {
+        const base = window.location.origin && window.location.origin !== 'null'
+          ? window.location.origin + '/'
+          : './';
+        return base + '?id=' + encodeURIComponent(id);
+      }
+
+      // API: POST /pastes
+      async function createPaste() {
+        const content = pasteInput.value;
+        if (state.isSubmitting || content.trim().length === 0) return;
+
+        state.isSubmitting = true;
+        hideError(createError);
+        btnCreate.disabled = true;
+        btnCreateLabel.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Creating...</span>';
+        submitKbd.hidden = true;
+
+        try {
+          const response = await fetch('/pastes', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              content: content,
+              burn_after_read: state.burnAfterRead
+            })
+          });
+
+          let data = null;
+          try {
+            data = await response.json();
+          } catch (_) {
+            data = null;
+          }
+
+          if (!response.ok || !data || !data.id) {
+            const msg = (data && data.error)
+              ? data.error
+              : 'Could not create paste (HTTP ' + response.status + ').';
+            throw new Error(msg);
+          }
+
+          const url = buildShareUrl(data.id);
+          const isBurn = Boolean(data.burn_after_read);
+
+          shareUrlInput.value = url;
+          btnOpenLink.dataset.pasteId = data.id;
+          btnCopyLinkLabel.textContent = 'Copy link';
+
+          if (isBurn) {
+            createdSubtitle.textContent = 'Anyone with this link can reveal it once before it is deleted.';
+            createdBadge.className = 'badge badge-amber';
+            createdBadgeText.textContent = 'Burn after reading';
+          } else {
+            createdSubtitle.textContent = 'Anyone with this link can view this paste.';
+            createdBadge.className = 'badge';
+            createdBadgeText.textContent = 'Standard paste';
+          }
+
+          showView('created');
+          shareUrlInput.focus();
+          shareUrlInput.select();
+        } catch (err) {
+          showError(
+            createError,
+            createErrorText,
+            err && err.message ? err.message : 'Unable to reach the server. Please try again.'
+          );
+        } finally {
+          state.isSubmitting = false;
+          btnCreateLabel.textContent = 'Create link';
+          submitKbd.hidden = false;
+          updateEditorMeta();
+        }
+      }
+
+      // API: GET /pastes/{id} (triggered ONLY on user click)
+      async function revealPaste() {
+        if (state.isRevealing || !state.currentId) return;
+
+        state.isRevealing = true;
+        hideError(revealError);
+        btnReveal.disabled = true;
+        btnRevealLabel.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Fetching...</span>';
+
+        try {
+          const response = await fetch('/pastes/' + encodeURIComponent(state.currentId), {
+            method: 'GET',
+            headers: {
+              'Accept': 'application/json'
+            }
+          });
+
+          let data = null;
+          try {
+            data = await response.json();
+          } catch (_) {
+            data = null;
+          }
+
+          if (response.status === 404) {
+            missingIdEl.textContent = 'id: ' + state.currentId;
+            showView('missing');
+            return;
+          }
+
+          if (!response.ok || !data || typeof data.content !== 'string') {
+            const msg = (data && data.error)
+              ? data.error
+              : 'Failed to retrieve paste (HTTP ' + response.status + ').';
+            throw new Error(msg);
+          }
+
+          state.revealedContent = data.content;
+          pasteOutput.textContent = data.content;
+          btnCopyContentLabel.textContent = 'Copy';
+
+          if (data.burned) {
+            revealedStatusBadge.className = 'badge badge-amber';
+            revealedStatusText.textContent = 'Burned';
+            revealedNotice.textContent = 'Deleted from server · Copy before leaving this page';
+          } else {
+            revealedStatusBadge.className = 'badge badge-green';
+            revealedStatusText.textContent = 'Persisted';
+            revealedNotice.textContent = 'Still accessible via this link';
+          }
+
+          const ts = formatTimestamp(data.created_at);
+          revealedMeta.textContent = ts ? 'Created ' + ts : '';
+
+          showView('revealed');
+        } catch (err) {
+          showError(
+            revealError,
+            revealErrorText,
+            err && err.message ? err.message : 'Unable to reach the server. Please try again.'
+          );
+        } finally {
+          state.isRevealing = false;
+          btnReveal.disabled = false;
+          btnRevealLabel.textContent = 'Reveal paste';
+        }
+      }
+
+      // API: Quiet GET /health on load
+      async function checkHealth() {
+        try {
+          const response = await fetch('/health', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+          });
+          if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+          }
+          const data = await response.json();
+          if (data && data.status === 'ok') {
+            healthIndicator.dataset.status = 'ok';
+            healthIndicator.title = 'Service operational (GET /health → 200)';
+            healthLabel.textContent = 'Operational';
+            return;
+          }
+          throw new Error('Unexpected health payload');
+        } catch (_) {
+          healthIndicator.dataset.status = 'error';
+          healthIndicator.title = 'Service unreachable';
+          healthLabel.textContent = 'Offline';
+        }
+      }
+
+      // Event Listeners
+      brandHome.addEventListener('click', navigateToCreate);
+      btnCreateAnother.addEventListener('click', navigateToCreate);
+      btnConfirmNew.addEventListener('click', navigateToCreate);
+      btnRevealedNew.addEventListener('click', navigateToCreate);
+      btnMissingNew.addEventListener('click', navigateToCreate);
+
+      pasteInput.addEventListener('input', updateEditorMeta);
+
+      // Tab indentation + Cmd/Ctrl+Enter submit inside editor
+      pasteInput.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          createPaste();
+          return;
+        }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = pasteInput.selectionStart;
+          const end = pasteInput.selectionEnd;
+          const val = pasteInput.value;
+          pasteInput.value = val.substring(0, start) + '  ' + val.substring(end);
+          pasteInput.selectionStart = pasteInput.selectionEnd = start + 2;
+          updateEditorMeta();
+        }
+      });
+
+      btnClear.addEventListener('click', function () {
+        pasteInput.value = '';
+        hideError(createError);
+        updateEditorMeta();
+        pasteInput.focus();
+      });
+
+      burnToggle.addEventListener('click', function () {
+        setBurnAfterRead(!state.burnAfterRead);
+      });
+
+      btnCreate.addEventListener('click', createPaste);
+
+      shareUrlInput.addEventListener('click', function () {
+        shareUrlInput.select();
+      });
+
+      btnCopyLink.addEventListener('click', async function () {
+        const ok = await copyText(shareUrlInput.value);
+        flashButtonLabel(btnCopyLinkLabel, ok ? 'Copied' : 'Failed', 'Copy link');
+      });
+
+      btnOpenLink.addEventListener('click', function () {
+        const id = btnOpenLink.dataset.pasteId;
+        if (!id) return;
+        try {
+          window.history.pushState({}, '', '?id=' + encodeURIComponent(id));
+        } catch (_) {
+          // Ignore
+        }
+        openConfirmView(id);
+      });
+
+      btnReveal.addEventListener('click', revealPaste);
+
+      btnCopyContent.addEventListener('click', async function () {
+        const ok = await copyText(state.revealedContent);
+        flashButtonLabel(btnCopyContentLabel, ok ? 'Copied' : 'Failed', 'Copy');
+      });
+
+      btnToggleWrap.addEventListener('click', function () {
+        state.wordWrap = !state.wordWrap;
+        pasteOutput.classList.toggle('wrap', state.wordWrap);
+        btnToggleWrap.setAttribute('aria-pressed', String(state.wordWrap));
+        btnToggleWrap.textContent = state.wordWrap ? 'No wrap' : 'Wrap';
+      });
+
+      window.addEventListener('popstate', function () {
+        const id = getPasteIdFromUrl();
+        if (id) {
+          openConfirmView(id);
+        } else {
+          navigateToCreate();
+        }
+      });
+
+      // Initialize route & health check
+      function init() {
+        checkHealth();
+        const id = getPasteIdFromUrl();
+        if (id) {
+          openConfirmView(id);
+        } else {
+          setBurnAfterRead(true);
+          updateEditorMeta();
+          showView('create');
+          pasteInput.focus();
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+

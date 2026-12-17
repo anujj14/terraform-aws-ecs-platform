@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+//go:embed index.html
+var indexHTML []byte
 
 type dbCredentials struct {
 	Username string `json:"username"`
@@ -220,6 +224,10 @@ func main() {
 	mux.HandleFunc("GET /health", srv.handleHealth)
 	mux.HandleFunc("POST /pastes", srv.handleCreatePaste)
 	mux.HandleFunc("GET /pastes/{id}", srv.handleGetPaste)
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(indexHTML)
+	})
 
 	port := os.Getenv("PORT")
 	if port == "" {
