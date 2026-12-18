@@ -11,12 +11,14 @@ resource "aws_cloudwatch_log_group" "ecs" {
   }
 }
 
+# trivy:ignore:AVD-AWS-0053 Public ALB is the intentional internet-facing entry tier
 resource "aws_lb" "this" {
-  name               = "${local.name_prefix}-alb"
-  internal           = false
-  load_balancer_type = "application"
-  security_groups    = [var.alb_security_group_id]
-  subnets            = var.public_subnet_ids
+  name                       = "${local.name_prefix}-alb"
+  internal                   = false
+  load_balancer_type         = "application"
+  security_groups            = [var.alb_security_group_id]
+  subnets                    = var.public_subnet_ids
+  drop_invalid_header_fields = true
 
   tags = {
     Name = "${local.name_prefix}-alb"
@@ -45,6 +47,7 @@ resource "aws_lb_target_group" "app" {
   }
 }
 
+# trivy:ignore:AVD-AWS-0054 Local Floci emulation uses HTTP :80 (no ACM certificate or Route 53 domain)
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80
