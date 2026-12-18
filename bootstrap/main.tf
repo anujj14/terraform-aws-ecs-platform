@@ -34,6 +34,7 @@ resource "aws_s3_bucket_versioning" "tfstate" {
   }
 }
 
+# trivy:ignore:AVD-AWS-0132 SSE-S3 (AES256) used to avoid $1/mo KMS CMK overhead for a local state bucket
 resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
 
