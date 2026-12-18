@@ -9,12 +9,39 @@ Modular 3-tier AWS platform built with **Terraform**, hosting a burn-after-readi
 ## Architecture
 
 ```mermaid
-flowchart LR
-    User([Browser / Client]) -->|HTTP :80| ALB[Application Load Balancer<br/>Public Subnets · 2 AZs]
-    ALB -->|HTTP :8080<br/>GET /health| ECS[ECS Fargate Service<br/>Private Subnets · No Public IP]
-    ECS -->|TCP :5432<br/>SG-to-SG| RDS[(RDS PostgreSQL 16<br/>Private Subnets)]
-    SM[AWS Secrets Manager<br/>DB_CREDENTIALS] -.->|Injected at task start<br/>Execution Role| ECS
-    ECS -.->|JSON stdout| CW[CloudWatch Logs<br/>/ecs/ecs-platform-env]
+%%{init: {"theme": "dark", "flowchart": {"nodeSpacing": 48, "rankSpacing": 48, "padding": 16}, "themeVariables": {"fontFamily": "Inter, -apple-system, BlinkMacSystemFont, sans-serif", "fontSize": "14px", "primaryTextColor": "#f4f4f5", "textColor": "#e4e4e7", "lineColor": "#71717a", "edgeLabelBackground": "#16161a"}}}%%
+flowchart TB
+    Client(["<b>Client</b><br/>Browser / HTTP"])
+
+    subgraph VPC ["VPC · 2 AZs · dev 10.0/16 · prod 10.1/16"]
+        ALB["<b>ALB</b><br/>Public Subnets · alb-sg"]
+        ECS["<b>ECS Fargate · Go API</b><br/>Private · ecs-sg · 1–2 tasks"]
+        RDS[("<b>RDS Postgres 16.4</b><br/>Private · rds-sg · 1–2 AZ")]
+    end
+
+    SM["<b>Secrets Manager</b><br/>db-credentials"]
+    CW["<b>CloudWatch Logs</b><br/>/ecs/* · 7–30d"]
+
+    Client -->|"HTTP :80 · IGW"| ALB
+    ALB -->|":8080 · /health"| ECS
+    ECS -->|":5432 · SG chain"| RDS
+
+    SM -.->|"Exec Role · DB_CREDENTIALS"| ECS
+    ECS -.->|"awslogs · JSON"| CW
+
+    classDef neutral fill:#18181b,stroke:#3f3f46,stroke-width:1px,color:#f4f4f5
+    classDef compute fill:#181a2c,stroke:#6366f1,stroke-width:1.5px,color:#f4f4f5
+    classDef data fill:#13201b,stroke:#34d399,stroke-width:1.25px,color:#f4f4f5
+    classDef control fill:#111113,stroke:#3f3f46,stroke-width:1px,stroke-dasharray:4 3,color:#e4e4e7
+
+    class Client,ALB neutral
+    class ECS compute
+    class RDS data
+    class SM,CW control
+
+    style VPC fill:#0f0f12,stroke:#3f3f46,stroke-width:1px,color:#d4d4d8
+    linkStyle default stroke:#71717a,stroke-width:1.5px
+
 ```
 
 ### Security & Networking Highlights
