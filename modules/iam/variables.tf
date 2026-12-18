@@ -9,7 +9,11 @@ variable "environment" {
 }
 
 variable "db_secret_arn" {
-  description = "ARN of the Secrets Manager secret containing DB credentials"
+  description = "ARN of the Secrets Manager secret storing RDS credentials"
   type        = string
-  default     = "*"
+
+  validation {
+    condition     = can(regex("^arn:aws:secretsmanager:", var.db_secret_arn))
+    error_message = "db_secret_arn must be a specific AWS Secrets Manager ARN, not a wildcard."
+  }
 }
