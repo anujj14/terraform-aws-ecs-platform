@@ -1,6 +1,6 @@
 # terraform-aws-ecs-platform
 
-Modular 3-tier AWS platform built with **Terraform**, hosting a burn-after-reading pastebin written in **Go** on **ECS Fargate** and **RDS PostgreSQL**. Designed to run locally against [Floci](https://github.com/hectorvent/floci) (AWS emulator) for zero-cost iteration and deploy to real AWS without changing module code.
+Modular 3-tier AWS platform built with **Terraform**, hosting a burn-after-reading pastebin written in **Go** on **ECS Fargate** and **RDS PostgreSQL**. Designed to run locally against [Floci](https://github.com/hectorvent/floci) (AWS emulator) for zero-cost iteration with documented deltas required for real AWS.
 
 ![CI](https://github.com/anujj14/terraform-aws-ecs-platform/actions/workflows/ci.yaml/badge.svg)
 
@@ -100,7 +100,15 @@ A lightweight burn-after-reading pastebin built with Go's standard `net/http` ro
 * `GET /pastes/{id}` — Retrieve (and burn if enabled) a paste
 
 ---
+## Local Emulation vs. Real AWS
 
+This repository targets local validation against Floci. Deploying to a live AWS account requires three additions omitted locally to keep emulation lightweight and zero-cost:
+
+* **Private subnet egress:** Add a NAT Gateway or VPC Interface Endpoints (`ecr.api`, `ecr.dkr`, `secretsmanager`, `logs`) plus an S3 Gateway Endpoint in `modules/vpc` so private Fargate tasks (`assign_public_ip = false`) can pull images and fetch secrets.
+* **TLS termination:** Attach an ACM certificate, add an HTTPS `:443` ALB listener, and redirect `:80 → :443` in `modules/ecs` (removing the corresponding `.trivyignore` entry).
+* **Container registry:** Push the image to Amazon ECR and update `container_image` in `envs/{dev,prod}/main.tf` from `localhost/pastebin-api:*` to the ECR URI.
+---
+**Prerequisites:** Terraform `>= 1.11`, Podman/Docker, and [Floci](https://github.com/hectorvent/floci) running with ports `4566:4566` and `8080:80` exposed and `AWS_ENDPOINT_URL=http://localhost:4566` exported (`AWS_REGION=us-east-1`, dummy credentials).
 ## Running Locally (Floci + Podman)
 
 1. **Build the container image:**
