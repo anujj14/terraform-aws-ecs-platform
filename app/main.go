@@ -85,6 +85,8 @@ func newID() (string, error) {
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(payload)
 }
@@ -214,8 +216,21 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := initSchema(ctx, pool); err != nil {
-		logger.Error("schema init error", "error", err)
+	var initErr error
+	for attempt := 1; attempt <= 10; attempt++ {
+		initErr = initSchema(ctx, pool)
+		if initErr == nil {
+			break
+		}
+		logger.Warn("waiting for database", "attempt", attempt, "error", initErr)
+		select {
+		case <-ctx.Done():
+			os.Exit(1)
+		case <-time.After(2 * time.Second):
+		}
+	}
+	if initErr != nil {
+		logger.Error("schema init error", "error", initErr)
 		os.Exit(1)
 	}
 
