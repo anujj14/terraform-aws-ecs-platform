@@ -16,3 +16,4 @@ terraform.rc
 # Local env
 .env
 .envrc
+repo-dump*.txt
