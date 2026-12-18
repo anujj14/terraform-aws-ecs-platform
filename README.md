@@ -2,7 +2,11 @@
 
 Modular 3-tier AWS platform built with **Terraform**, hosting a burn-after-reading pastebin written in **Go** on **ECS Fargate** and **RDS PostgreSQL**. Designed to run locally against [Floci](https://github.com/hectorvent/floci) (AWS emulator) for zero-cost iteration, with documented deltas required for real AWS.
 
-![CI](https://github.com/anujj14/terraform-aws-ecs-platform/actions/workflows/ci.yaml/badge.svg)
+[![CI](https://img.shields.io/github/actions/workflow/status/anujj14/terraform-aws-ecs-platform/ci.yaml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI&labelColor=18181b)](https://github.com/anujj14/terraform-aws-ecs-platform/actions/workflows/ci.yaml)
+![Terraform](https://img.shields.io/badge/Terraform-1.11%2B-4f46e5?style=flat-square&logo=terraform&logoColor=white&labelColor=18181b)
+![Go](https://img.shields.io/github/go-mod/go-version/anujj14/terraform-aws-ecs-platform?filename=app%2Fgo.mod&style=flat-square&logo=go&logoColor=white&label=Go&labelColor=18181b&color=27272a)
+![Security](https://img.shields.io/badge/IaC%20Scan-Trivy-059669?style=flat-square&labelColor=18181b)
+[![License](https://img.shields.io/github/license/anujj14/terraform-aws-ecs-platform?style=flat-square&label=License&labelColor=18181b&color=27272a)](./LICENSE)
 
 ---
 
