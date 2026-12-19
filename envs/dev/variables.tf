@@ -1,14 +1,17 @@
 variable "aws_region" {
-  type    = string
-  default = "us-east-1"
+  description = "AWS region"
+  type        = string
+  default     = "us-east-1"
 }
 
 variable "project_name" {
-  type    = string
-  default = "ecs-platform"
+  description = "Project prefix for all resources"
+  type        = string
+  default     = "ecs-platform"
 }
 
 variable "environment" {
-  type    = string
-  default = "dev"
+  description = "Deployment environment"
+  type        = string
+  default     = "dev"
 }
