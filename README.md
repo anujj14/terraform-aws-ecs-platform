@@ -58,7 +58,8 @@ flowchart TB
 
 `envs/dev` (40 resources) was deployed live in `ap-south-1` with S3 native state locking (`use_lockfile = true`), tested end-to-end, and destroyed afterward to avoid idle NAT Gateway and RDS billing.
 
-![Live AWS dev deployment](docs/live-aws-validation.png)
+<img width="1920" height="1200" alt="Screenshot from 2026-12-25 19-34-39" src="https://github.com/user-attachments/assets/10209496-af10-4335-aa46-c5c0c6fc90e9" />
+
 
 Things verified on the live stack:
 * `GET /health` returned `200 OK` against RDS PostgreSQL 16 after fixing `app/main.go` to enforce `sslmode=require` (RDS enforces `rds.force_ssl = 1` by default).
