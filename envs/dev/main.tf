@@ -4,7 +4,7 @@ module "vpc" {
   project_name = var.project_name
   environment  = var.environment
   vpc_cidr     = "10.0.0.0/16"
-  azs          = ["us-east-1a", "us-east-1b"]
+  azs          = ["ap-south-1a", "ap-south-1b"]
 }
 
 module "rds" {
@@ -41,7 +41,7 @@ module "ecs" {
   task_execution_role_arn = module.iam.ecs_task_execution_role_arn
   task_role_arn           = module.iam.ecs_task_role_arn
   db_secret_arn           = module.rds.db_secret_arn
-  container_image         = "localhost/pastebin-api:dev"
+  container_image         = var.container_image
   desired_count           = 1
   cpu                     = 256
   memory                  = 512
