@@ -47,7 +47,7 @@ resource "aws_lb_target_group" "app" {
   }
 }
 
-# trivy:ignore:AVD-AWS-0054 Local Floci emulation uses HTTP :80 (no ACM certificate or Route 53 domain)
+# trivy:ignore:AVD-AWS-0054 Dev ALB uses HTTP :80 (ACM TLS requires a custom domain)
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80
