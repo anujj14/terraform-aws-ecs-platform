@@ -10,11 +10,11 @@ terraform {
 }
 
 provider "aws" {
-  region                      = var.aws_region
-  skip_credentials_validation = true
-  skip_metadata_api_check     = true
-  skip_requesting_account_id  = true
-  s3_use_path_style           = true
+  region = var.aws_region
+  #  skip_credentials_validation = true
+  #  skip_metadata_api_check     = true
+  #  skip_requesting_account_id  = true
+  #  s3_use_path_style           = true
 }
 
 resource "aws_s3_bucket" "tfstate" {
@@ -34,7 +34,7 @@ resource "aws_s3_bucket_versioning" "tfstate" {
   }
 }
 
-# trivy:ignore:AVD-AWS-0132 SSE-S3 (AES256) used to avoid $1/mo KMS CMK overhead for a local state bucket
+# trivy:ignore:AVD-AWS-0132 SSE-S3 (AES256) used to avoid KMS CMK overhead on a personal state bucket
 resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
 
