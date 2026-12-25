@@ -11,4 +11,5 @@ output "db_address" {
 output "db_secret_arn" {
   description = "ARN of the Secrets Manager secret holding DB credentials"
   value       = aws_secretsmanager_secret.db.arn
+  depends_on  = [aws_secretsmanager_secret_version.db]
 }
