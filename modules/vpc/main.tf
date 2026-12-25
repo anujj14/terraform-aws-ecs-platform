@@ -3,6 +3,28 @@ locals {
   az_map      = { for idx, az in var.azs : az => idx }
 }
 
+# NAT Gateway
+
+resource "aws_eip" "nat" {
+  domain = "vpc"
+
+  tags = {
+    Name = "${local.name_prefix}-nat-eip"
+  }
+}
+
+resource "aws_nat_gateway" "this" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = aws_subnet.public[var.azs[0]].id
+
+  tags = {
+    Name = "${local.name_prefix}-nat"
+  }
+
+  depends_on = [aws_internet_gateway.this]
+}
+
+
 # VPC & Internet Gateway
 
 resource "aws_vpc" "this" {
@@ -77,6 +99,11 @@ resource "aws_route_table_association" "public" {
 
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.this.id
+  }
 
   tags = {
     Name = "${local.name_prefix}-private-rt"

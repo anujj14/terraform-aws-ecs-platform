@@ -17,5 +17,5 @@ variable "vpc_cidr" {
 variable "azs" {
   description = "List of Availability Zones for high availability"
   type        = list(string)
-  default     = ["us-east-1a", "us-east-1b"]
+  default     = ["ap-south-1a", "ap-south-1b"]
 }
