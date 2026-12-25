@@ -9,9 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -51,16 +54,22 @@ func loadDBConfig() (*pgxpool.Config, error) {
 		return nil, fmt.Errorf("parse DB_CREDENTIALS: %w", err)
 	}
 
-	cfg, err := pgxpool.ParseConfig("")
-	if err != nil {
-		return nil, err
+	sslMode := os.Getenv("DB_SSLMODE")
+	if sslMode == "" {
+		sslMode = "require"
 	}
-	cfg.ConnConfig.Host = creds.Host
-	cfg.ConnConfig.Port = creds.Port
-	cfg.ConnConfig.User = creds.Username
-	cfg.ConnConfig.Password = creds.Password
-	cfg.ConnConfig.Database = creds.DBName
-	return cfg, nil
+
+	u := &url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(creds.Username, creds.Password),
+		Host:   net.JoinHostPort(creds.Host, strconv.Itoa(int(creds.Port))),
+		Path:   creds.DBName,
+	}
+	q := u.Query()
+	q.Set("sslmode", sslMode)
+	u.RawQuery = q.Encode()
+
+	return pgxpool.ParseConfig(u.String())
 }
 
 func initSchema(ctx context.Context, db *pgxpool.Pool) error {
