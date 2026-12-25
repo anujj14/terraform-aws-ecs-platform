@@ -38,6 +38,23 @@ jobs:
         working-directory: ${{ matrix.dir }}
         run: terraform validate
 
+  aws-oidc-verify:
+    name: AWS OIDC Auth Check
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Authenticate to AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+          mask-aws-account-id: true
+
+      - name: Verify temporary STS identity
+        run: aws sts get-caller-identity
+
   app:
     name: Go App & Container Build
     runs-on: ubuntu-latest
